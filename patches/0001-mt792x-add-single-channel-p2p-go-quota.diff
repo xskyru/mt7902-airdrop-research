@@ -1,0 +1,28 @@
+diff --git a/mt792x_core.c b/mt792x_core.c
+index 9e6ff66..ed645a3 100644
+--- a/mt792x_core.c
++++ b/mt792x_core.c
+@@ -22,6 +22,14 @@ static const struct ieee80211_iface_limit if_limits[] = {
+ 	{
+ 		.max = 1,
+ 		.types = BIT(NL80211_IFTYPE_AP)
++	},
++	{
++		/* AirDrop experiment: airdrop-mt7921's go-up needs a P2P-GO vif.
++		 * MT7902 firmware hides the chanctx MCC (dual-channel) table; the
++		 * GO here only shares the AP's channel, so a single-channel
++		 * P2P-GO quota is enough. */
++		.max = 1,
++		.types = BIT(NL80211_IFTYPE_P2P_GO)
+ 	}
+ };
+ 
+@@ -29,7 +37,7 @@ static const struct ieee80211_iface_combination if_comb[] = {
+ 	{
+ 		.limits = if_limits,
+ 		.n_limits = ARRAY_SIZE(if_limits),
+-		.max_interfaces = MT792x_MAX_INTERFACES,
++		.max_interfaces = MT792x_MAX_INTERFACES + 1,
+ 		.num_different_channels = 1,
+ 		.beacon_int_infra_match = true,
+ 	},

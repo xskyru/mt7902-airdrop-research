@@ -1,0 +1,71 @@
+diff --git a/mac80211.c b/mac80211.c
+index 454a16f..4fa74a4 100644
+--- a/mac80211.c
++++ b/mac80211.c
+@@ -762,25 +762,33 @@ int mt76_register_device(struct mt76_dev *dev, bool vht,
+ 	dev_set_drvdata(dev->dev, dev);
+ 	mt76_wcid_init(&dev->global_wcid, phy->band_idx);
+ 	ret = mt76_phy_init(phy, hw);
+-	if (ret)
++	if (ret) {
++		dev_err(dev->dev, "DBG: phy_init failed ret=%d\n", ret);
+ 		return ret;
++	}
+ 
+ 	if (phy->cap.has_2ghz) {
+ 		ret = mt76_init_sband_2g(phy, rates, n_rates);
+-		if (ret)
++		if (ret) {
++			dev_err(dev->dev, "DBG: sband_2g failed ret=%d\n", ret);
+ 			return ret;
++		}
+ 	}
+ 
+ 	if (phy->cap.has_5ghz) {
+ 		ret = mt76_init_sband_5g(phy, rates + 4, n_rates - 4, vht);
+-		if (ret)
++		if (ret) {
++			dev_err(dev->dev, "DBG: sband_5g failed ret=%d\n", ret);
+ 			return ret;
++		}
+ 	}
+ 
+ 	if (phy->cap.has_6ghz) {
+ 		ret = mt76_init_sband_6g(phy, rates + 4, n_rates - 4);
+-		if (ret)
++		if (ret) {
++			dev_err(dev->dev, "DBG: sband_6g failed ret=%d\n", ret);
+ 			return ret;
++		}
+ 	}
+ 
+ 	wiphy_read_of_freq_limits(hw->wiphy);
+@@ -790,19 +798,25 @@ int mt76_register_device(struct mt76_dev *dev, bool vht,
+ 
+ 	if (dev->init_wiphy) {
+ 		ret = dev->init_wiphy(dev);
+-		if (ret)
++		if (ret) {
++			dev_err(dev->dev, "DBG: init_wiphy failed ret=%d\n", ret);
+ 			return ret;
++		}
+ 	}
+ 
+ 	if (IS_ENABLED(CONFIG_MT76_LEDS)) {
+ 		ret = mt76_led_init(phy);
+-		if (ret)
++		if (ret) {
++			dev_err(dev->dev, "DBG: led_init failed ret=%d\n", ret);
+ 			return ret;
++		}
+ 	}
+ 
+ 	ret = ieee80211_register_hw(hw);
+-	if (ret)
++	if (ret) {
++		dev_err(dev->dev, "DBG: ieee80211_register_hw failed ret=%d\n", ret);
+ 		return ret;
++	}
+ 
+ 	WARN_ON(mt76_worker_setup(hw, &dev->tx_worker, NULL, "tx"));
+ 	set_bit(MT76_STATE_REGISTERED, &phy->state);

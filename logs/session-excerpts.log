@@ -1,0 +1,78 @@
+# Sanitized log excerpts
+#
+# All MAC addresses are replaced:
+#   02:aa:bb:cc:dd:ee  = the iPhone (AWDL random MAC)
+#   02:de:ad:00:00:01  = the local AP
+#   02:ca:fe:00:00:02  = the laptop's WiFi interface
+# Hostnames sanitized. Timestamps kept relative-order only.
+#
+# These are representative excerpts of the real session logs; numbers are
+# from actual runs.
+
+## 1. AWDL peer sync (owlyd journal, shared mode ch149)
+
+    19:00:18 INFO owly_awdl::driver: add peer 02:aa:bb:cc:dd:ee (2b2789ea-...)
+    19:00:20 INFO owly_awdl::driver: STATS tx_action 13034 tx_unicast 157
+             tx_multicast 405 tx_amsdu 0 | radio full 0 gave up 0 |
+             rx_action 3697 rx_data 38 rx_malformed 0 delivered 38 |
+             dropped no_peer 0 queue 0 expired 0 | syn held 0 released 0 |
+             no_overlap 0 | timer late avg 1406 us max 2858 us
+    19:00:50 INFO owly_awdl::driver: STATS tx_action 13758 tx_unicast 176
+             tx_multicast 409 ... rx_action 4035 rx_data 38 delivered 38
+    18:58:46 INFO owly_awdl::driver: remove peer 02:aa:bb:cc:dd:ee
+             (phone fell back asleep; BLE advert had lapsed)
+
+Note: rx climbing, rx_data delivered — the phone IS heard. Then the peer is
+removed when the wake lapses. Re-registering the BLE advert brings it back
+in 0 s.
+
+## 2. The phone's channel sequence (received via AWDL sync TLV)
+
+    peer 02:aa:bb:cc:dd:ee changed channel sequence to
+    149,149,149,0,0,0,0,149,6,149,149,149,0,0,0,149
+
+    8/16 slots (50%) on channel 149, one slot on 6, rest absent.
+    Consistent with the phone's Wi-Fi association on 5 GHz.
+
+## 3. TX-to-air proof (fake-MAC probe experiment)
+
+    # injected 40 probe requests from 02:11:22:33:44:55 on the monitor vif
+    # AP answered — proof our frames leave the antenna:
+
+    18:33:28.492224 ... 5745 MHz 11a -26dBm
+      BSSID:02:de:ad:00:00:01 DA:02:11:22:33:44:55
+      SA:02:de:ad:00:00:01 Probe Response (SSID) [PRIVACY]
+    ... (dozens more, all addressed to the fabricated MAC)
+
+## 4. BLE wake timing (owly test-card, with advert kept alive)
+
+    == Find the phone
+      waiting for an AWDL peer...   0 s
+    02:aa:bb:cc:dd:ee rssi=-37
+      -> phone heard: pass
+
+    (Without the BLE advert held up: "no AWDL peer in 180 s" — twice.)
+
+## 5. The CNM gate (unpatched vs patched capability table)
+
+    # unpatched — no P2P-GO anywhere, go-up fails with EBUSY:
+     valid interface combinations:
+      * #{ managed } <= 4, #{ AP } <= 1,
+        total <= 4, #channels <= 1, STA/AP BI must match
+
+    # patched (0001):
+     valid interface combinations:
+      * #{ managed } <= 4, #{ AP } <= 1, #{ P2P-GO } <= 1,
+        total <= 5, #channels <= 1, STA/AP BI must match
+
+    # forcing cnm=true instead (full MCC table) -> device fails to register:
+    mt7921e_git 0000:04:00.0: DBG: ieee80211_register_hw failed ret=-22
+    mt7921e_git 0000:04:00.0: register device failed
+
+## 6. Driver identification (the firmware tells no CNM story)
+
+    mt7921e_git 0000:04:00.0: enabling device (0000 -> 0002)
+    mt7921e_git 0000:04:00.0: ASIC revision: 79020000
+    mt7921e_git 0000:04:00.0: Loading firmware patch:
+        mediatek/WIFI_MT7902_patch_mcu_1_1_hdr.bin
+    mt7921e_git 0000:04:00.0: HW/SW Version: 0x8a108a10, Build Time: 20251212032046a
